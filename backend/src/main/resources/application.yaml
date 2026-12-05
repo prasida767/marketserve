@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: marketserve-backend
+
+marketserve:
+  data:
+    parquet-dir: ${MARKETSERVE_PARQUET_DIR:../data/generated/parquet/trades}
