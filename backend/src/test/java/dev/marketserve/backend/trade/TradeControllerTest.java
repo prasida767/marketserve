@@ -47,4 +47,28 @@ public class TradeControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(0)));
     }
+    @Test
+    void shouldRejectInvalidHistoricalParameters() throws Exception {
+        String endpoint = "/api/v1/historical/trades";
+        mockMvc.perform(get(endpoint).param("symbol", "AAPL").param("date", "2026-02-30"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(endpoint).param("symbol", "AAPL").param("date", "2026-01-05")
+                        .param("limit", "1001"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(endpoint).param("symbol", "AAPL/MSFT").param("date", "2026-01-05"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(endpoint + "/page").param("symbol", "AAPL")
+                        .param("from", "2026-01-05").param("to", "2026-01-06").param("after", "!!!"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnFundingShortfallForGbpOnly() throws Exception {
+        mockMvc.perform(get("/api/v1/liquidity/summary").param("date", "2026-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].currency").value("GBP"))
+                .andExpect(jsonPath("$[0].fundingShortfall").value(1_000_000))
+                .andExpect(jsonPath("$[1].currency").value("USD"))
+                .andExpect(jsonPath("$[1].projectedClosingCash").value(125.45));
+    }
 }

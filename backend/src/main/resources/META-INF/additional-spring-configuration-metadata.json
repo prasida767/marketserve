@@ -1,5 +1,21 @@
-{"properties": [{
-  "name": "marketserve.data.parquet-dir",
-  "type": "java.lang.String",
-  "description": "A description for 'marketserve.data.parquet-dir'"
-}]}
+{
+  "properties": [
+    {
+      "name": "marketserve.data.parquet-dir",
+      "type": "java.lang.String",
+      "description": "Root directory of Hive-partitioned historical trade files."
+    },
+    {
+      "name": "marketserve.kafka.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable topic initialization and live trade consumption.",
+      "defaultValue": false
+    },
+    {
+      "name": "marketserve.kafka.topic",
+      "type": "java.lang.String",
+      "description": "Kafka topic carrying symbol-keyed trade events.",
+      "defaultValue": "marketserve.trades"
+    }
+  ]
+}

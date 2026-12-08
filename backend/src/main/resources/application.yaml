@@ -1,7 +1,47 @@
 spring:
   application:
     name: marketserve-backend
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  kafka:
+    bootstrap-servers: ${MARKETSERVE_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    admin:
+      auto-create: ${marketserve.kafka.enabled}
+      fail-fast: true
+      operation-timeout: 10s
+    consumer:
+      group-id: ${MARKETSERVE_KAFKA_GROUP_ID:marketserve-live-trades-v1}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        allow.auto.create.topics: false
+    listener:
+      auto-startup: ${marketserve.kafka.enabled}
+      ack-mode: record
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: never
 
 marketserve:
   data:
     parquet-dir: ${MARKETSERVE_PARQUET_DIR:../data/generated/parquet/trades}
+  kafka:
+    enabled: ${MARKETSERVE_KAFKA_ENABLED:false}
+    topic: ${MARKETSERVE_KAFKA_TOPIC:marketserve.trades}
+  liquidity:
+    opening-gbp: ${MARKETSERVE_OPENING_GBP:10000000.00}
+    opening-usd: ${MARKETSERVE_OPENING_USD:0.00}
