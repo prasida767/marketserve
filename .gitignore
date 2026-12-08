@@ -21,6 +21,6 @@ __pycache__/
 .env.*
 !.env.example
 
-# Generated daat
+# Generated data
 data/generated/
 *.parquet

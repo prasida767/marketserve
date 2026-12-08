@@ -1,9 +1,11 @@
+import argparse
 import csv
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from itertools import islice
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 import pyarrow as pa
@@ -28,6 +30,18 @@ def convert_csv_to_parquet(input_path: Path, output_dir: Path):
             "Remove the generated output before rerunning."
         )
 
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output_dir.parent) as temporary:
+        staging = Path(temporary) / "trades"
+        staging.mkdir()
+        count = write_partitions(input_path, staging)
+        if count == 0:
+            raise ValueError("CSV contains no trades")
+        staging.rename(output_dir)
+        return count
+
+
+def write_partitions(input_path: Path, output_dir: Path):
     total_rows = 0
     file_counts = defaultdict(int)
 
@@ -45,7 +59,7 @@ def convert_csv_to_parquet(input_path: Path, output_dir: Path):
                 if timestamp.utcoffset() is None:
                     raise ValueError("Timestamp must include a timezone")
 
-                trade_date = timestamp.date().isoformat()
+                trade_date = timestamp.astimezone(timezone.utc).date().isoformat()
 
                 partitions[trade_date].append({
                     "tradeId": row["tradeId"],
@@ -89,15 +103,11 @@ def convert_csv_to_parquet(input_path: Path, output_dir: Path):
 if __name__ == "__main__":
     project_root = Path(__file__).resolve().parents[1]
 
-    input_path = (
-        project_root / "data" / "generated" / "trades.csv"
-    )
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", type=Path, default=project_root / "data/generated/trades.csv")
+    parser.add_argument("--output", type=Path, default=project_root / "data/generated/parquet/trades")
+    args = parser.parse_args()
 
-    output_dir = (
-        project_root / "data" / "generated" / "parquet" / "trades"
-    )
+    count = convert_csv_to_parquet(args.input, args.output)
 
-    count = convert_csv_to_parquet(input_path, output_dir)
-
-    print(f"Converted {count:,} trades to Parquet")
-    print(f"Output: {output_dir}")
+    print(f"Converted {count:,} trades to Parquet at {args.output}")

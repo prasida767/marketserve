@@ -70,7 +70,7 @@ class HistoricalTradeRepositoryTest {
                     INSERT INTO fixture_trades VALUES
 
                     ('T-002', 'AAPL', 194.82, 20,
-                     TIMESTAMPTZ '2026-01-05 09:31:00+00',
+                     TIMESTAMPTZ '2026-01-05 09:30:00+00',
                      DATE '2026-01-05'),
 
                     ('T-001', 'AAPL', 194.81, 50,
@@ -326,6 +326,16 @@ class HistoricalTradeRepositoryTest {
         assertNull(third.nextCursor());
     }
 
+    @Test
+    void shouldReturnEmptyPageForAnEmptyDataset() throws Exception {
+        Path empty = Files.createDirectory(tempDir.resolve("empty"));
+        HistoricalTradeService service = new HistoricalTradeService(
+                new HistoricalTradeRepository(empty.toString()));
+        LocalDate date = LocalDate.parse("2026-01-05");
+
+        assertEquals(new TradePage(List.of(), null), service.getTradesPage("AAPL", date, date, 1, null));
+    }
+
     @Test 
     void shouldRejectInvalidCursor(){
         HistoricalTradeService service = new HistoricalTradeService(repository);
@@ -339,6 +349,15 @@ class HistoricalTradeRepositoryTest {
                 "AAPL", from, to, 1, "invalid-cursor"
             )
         );
+    }
+
+    @Test
+    void shouldRejectCursorTimestampOutsideSupportedRange() {
+        LocalDate date = LocalDate.parse("2026-01-05");
+        Trade trade = new Trade("T-001", "AAPL", BigDecimal.ONE, 1, Instant.MAX);
+        String cursor = TradeCursor.encode(trade, "AAPL", date, date);
+
+        assertThrows(IllegalArgumentException.class, () -> TradeCursor.decode(cursor, "AAPL", date, date));
     }
 
     @Test 

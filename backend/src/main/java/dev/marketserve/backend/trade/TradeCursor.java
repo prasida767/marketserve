@@ -12,6 +12,9 @@ public record TradeCursor(
         String tradeId
 ) {
 
+    private static final Instant MIN_TIMESTAMP = Instant.parse("0001-01-01T00:00:00Z");
+    private static final Instant MAX_TIMESTAMP = Instant.parse("9999-12-31T23:59:59.999999Z");
+
     public static String encode(
             Trade trade,
             String symbol,
@@ -99,6 +102,10 @@ public record TradeCursor(
 
         try {
             Instant timestamp = Instant.parse(parts[4]);
+            if (timestamp.isBefore(MIN_TIMESTAMP) || timestamp.isAfter(MAX_TIMESTAMP)
+                    || timestamp.getNano() % 1_000 != 0) {
+                throw new IllegalArgumentException("Invalid cursor timestamp");
+            }
             String tradeId = parts[5];
 
             if (tradeId.isBlank()) {

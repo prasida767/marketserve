@@ -41,18 +41,7 @@ public class HistoricalTradeController {
 
         @RequestParam(defaultValue = "10") int limit
     ){
-        if (symbol.isBlank()){
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Symbol must not be empty"
-            );
-        }
-        if (limit < 1 || limit > 1000){
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Limit must be between 1 and 1000"
-            );
-        }
+        validateSymbolAndLimit(symbol, limit);
 
         // Support the original single-date endpoint
         if(date != null){
@@ -73,13 +62,7 @@ public class HistoricalTradeController {
             }
         }
 
-        // Validate date ordering
-        if(from.isAfter(to)){
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "From date must not be after to date"
-            );
-        }
+        validateDateRange(from, to);
 
         return service.getTrades(symbol, from, to, limit);
     }
@@ -116,10 +99,10 @@ public class HistoricalTradeController {
     }
 
     private void validateSymbolAndLimit(String symbol, int limit){
-        if(symbol.isBlank()){
+        if (!symbol.trim().matches("[A-Za-z0-9][A-Za-z0-9.\\-]{0,31}")){
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "Symbol must not be empty"
+                "Invalid symbol"
             );
         }
         if(limit < 1 || limit > 1000){
@@ -131,10 +114,10 @@ public class HistoricalTradeController {
     }
 
     private void validateDateRange(LocalDate from, LocalDate to){
-        if(from.isAfter(to)){
+        if (from.getYear() < 1 || to.getYear() > 9999 || from.isAfter(to)) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "From date must not be after to date"
+                "Dates must be ordered and within years 0001–9999"
             );
         }
     }
